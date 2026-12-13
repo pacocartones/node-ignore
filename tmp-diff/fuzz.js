@@ -133,6 +133,16 @@ for (let r = 0; r < rounds; r ++) {
 const known = r => r.some(p =>
   /^!?[^*?[\\]*[^*?[\\/]\*\*+(\/|$)/.test(p)        // globstar right after a literal prefix
   || /\*\*\\\/|\\\/\*\*/.test(p))                   // globstar beside an escaped slash
+// Positive controls: the README's own known differences, through the same calls
+for (const [rule, p] of [['a**/b', 'axy/z/b'], ['**\\/b', 'x/y/b'], ['x\\/**/b', 'x/y/z/b'], ['a/*', 'a/b']]) {
+  fs.mkdirSync(path.join(root, 'ctl'), {recursive: true})
+  fs.writeFileSync(path.join(root, 'ctl', '.gitignore'), rule + '\n')
+  const out = spawnSync('git', ['-c', 'core.ignorecase=false', 'check-ignore', '--no-index', '-v', '-n', '-z', '--stdin'], {cwd: root, input: `ctl/${p}\0`}).stdout.toString().split('\0')
+  console.log('CONTROL', JSON.stringify({rule, p, git: out, ours: ignore({ignorecase: false}).add(rule).checkIgnore(p).ignored}))
+}
+const seen = [...distinct].map(x => JSON.parse(x))
+console.log('KNOWN-SHAPED', seen.filter(known).length, JSON.stringify(seen.filter(known).slice(0, 12)))
+console.log('SAMPLE', JSON.stringify(seen.slice(0, 25)))
 const all = Object.keys(found).map(k => found[k])
 const rest = all.filter(x => !known(x.rules)).sort((a, b) => a.rules.join('').length - b.rules.join('').length)
 console.log(`${total} comparisons, ${distinct.size} distinct rule sets, ${gitIgnored} paths ignored by git, ${all.length} rule sets differ, ${rest.length} outside the README's list`)
