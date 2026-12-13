@@ -8,9 +8,13 @@ const ignore = require('..')
 let seed = Number(process.argv[2] || 1)
 const rounds = Number(process.argv[3] || 20)
 const rnd = () => {
-  seed = (seed * 1103515245 + 12345) % 2147483648
-  return seed / 2147483648
+  seed = (seed + 0x6D2B79F5) | 0
+  let t = Math.imul(seed ^ (seed >>> 15), 1 | seed)
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296
 }
+const distinct = new Set()
+let gitIgnored = 0
 const pick = a => a[Math.floor(rnd() * a.length)]
 
 const LIT = ['a', 'b', 'ab', 'A', 'c', '.', '-', '!', '^', ']', ' ', '#', '{', '}', '(', ')', '+', '$', '|', ',', ':', '=', '<', '\t', '&', '~', '1']
@@ -115,6 +119,8 @@ for (let r = 0; r < rounds; r ++) {
       let ours
       try { ours = ig.checkIgnore(p).ignored } catch (e) { ours = `throws ${e.message}` }
       total ++
+      distinct.add(JSON.stringify(s.rules))
+      if (git) gitIgnored ++
       if (ours !== git) {
         const key = JSON.stringify(s.rules)
         if (!found[key]) found[key] = {rules: s.rules, path: p, git, ours, icase}
@@ -129,5 +135,5 @@ const known = r => r.some(p =>
   || /\*\*\\\/|\\\/\*\*/.test(p))                   // globstar beside an escaped slash
 const all = Object.keys(found).map(k => found[k])
 const rest = all.filter(x => !known(x.rules)).sort((a, b) => a.rules.join('').length - b.rules.join('').length)
-console.log(`${total} comparisons, ${all.length} rule sets differ, ${rest.length} outside the README's list`)
+console.log(`${total} comparisons, ${distinct.size} distinct rule sets, ${gitIgnored} paths ignored by git, ${all.length} rule sets differ, ${rest.length} outside the README's list`)
 rest.slice(0, 120).forEach(x => console.log(JSON.stringify(x)))
