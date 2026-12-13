@@ -1,0 +1,16 @@
+name: tmp-diff
+on:
+  push:
+    branches: ['pc/diff-*']
+permissions:
+  contents: read
+jobs:
+  diff:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+    - uses: actions/checkout@v4
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 20.x
+    - run: git --version && node tmp-diff/fuzz.js 7 40
