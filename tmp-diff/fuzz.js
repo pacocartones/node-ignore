@@ -99,7 +99,7 @@ for (let r = 0; r < rounds; r ++) {
       if (k % 4 === 3) p = word(1, 1) + '/' + p
       if (k % 5 === 4) p += '/' + word(1, 2)
       if (k % 7 === 6) p += '/'
-      p = clean(p)
+      p = clean(p).replace(/\/$/, '')
       if (p) paths.add(p)
     }
     sets.push({dir, rules, paths: [...paths]})
